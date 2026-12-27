@@ -1,0 +1,180 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mist · 智能体入口</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#15202b;font:14px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}main{width:min(92%,1040px);margin:5vh auto;padding:4px 0}button,input,select{font:inherit;color:inherit}button,select{cursor:pointer;border:none;background:#e6edf4;padding:7px 13px;border-radius:9px;white-space:nowrap}button:hover{background:#d8e6f3}button[aria-pressed=true],.dark{color:white;background:#15202b}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #70a7e8;outline-offset:3px}
+.row,nav,header,.tools,label,form{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.tools{justify-content:space-between}h2,h3,p{margin:0}h2{font-size:22px}h2 small{font:12px Arial;letter-spacing:.14em;color:#586574;margin-left:12px}nav{margin:16px 0;gap:5px}nav button{flex:1}#stage{position:relative;border-radius:19px;background:#fff;isolation:isolate;overflow:hidden;box-shadow:0 3px 13px #23415b08;min-height:395px;padding:28px 36px}#stage:before{content:"";position:absolute;inset:0 0 auto;height:105px;background:linear-gradient(#fff4,#fff),linear-gradient(90deg,#c1e1ff,#cbeaff 18%,#c2e8e3 47%,#c1d9ff 81%,#c7e5ff);z-index:-1}
+h3{font-size:18px}.muted,small,#help{color:#586574}.muted{font-size:13px;margin-top:6px}.metric{margin-top:32px}.metric b{font-size:36px;letter-spacing:-1px;font-weight:550}.metric span{color:#107960;font-size:14px;margin-left:13px}.graph{height:146px;margin-top:15px;border-bottom:1px solid #e5ecf2;background:repeating-linear-gradient(#ebf0f6 0 1px,transparent 1px 36px);width:100%}.days{display:flex;justify-content:space-between;color:#66788b;font-size:12px;padding-right:90px}
+#orb{position:absolute;bottom:24px;right:26px;background:transparent;padding:0;border-radius:50%;height:var(--size);width:var(--size);z-index:2;touch-action:manipulation;transition:height .2s,width .2s}
+#orb canvas{position:absolute;width:180%;height:180%;left:-40%;top:-40%;pointer-events:none}
+#bubble{position:absolute;z-index:3;bottom:calc(var(--size) + 42px);right:26px;width:min(350px,calc(100% - 40px));background:linear-gradient(180deg,#fff0,white 78px),linear-gradient(112deg,#dcefff,#dcf6f2 48%,#d8e7ff);border:1px solid #dee9f4;box-shadow:0 10px 36px #10254220,0 1px 4px #163b4c0b;padding:18px 20px;border-radius:18px;transform-origin:90% 100%;animation:enter .28s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(9px) scale(.965)}}#bubble p{margin:9px 0 14px;font-size:15px}#bubble small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:8px 0}#close{background:transparent;font-size:21px;padding:0 3px;line-height:1}form{border:1px solid #d7e1ed;padding:5px;border-radius:11px;background:white;flex-wrap:nowrap}form input{min-width:0;flex:1;padding-left:7px;border:0;outline:none}form button{padding:6px 10px}#bubble .row{gap:6px}#bubble .row button{font-size:13px}#tip{position:absolute;bottom:calc(24px + var(--size) / 2);right:calc(42px + var(--size));transform:translateY(50%);border:1px solid #e4ebf4;box-shadow:0 4px 18px #1735610c;background:white;padding:7px 12px;border-radius:12px;color:#26445e;font-size:13px;pointer-events:none}
+#help{margin:14px 0;font-size:13px}.settings{border-radius:14px;background:white;padding:18px 20px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 26px}label{flex-wrap:nowrap;font-size:14px}label input{min-width:0;width:0;flex:1;accent-color:#2465be}output{color:#2465be;min-width:48px;text-align:right;font:13px monospace}.tools{margin-top:14px}#state{font-weight:550}.tools button{padding:4px 0;background:transparent;color:#2465be}#feedback{color:#586574;font-size:12px}
+@media(max-width:825px){.settings{grid-template-columns:repeat(2,minmax(0,1fr))}#stage{padding:24px}.days{padding-right:76px}}
+@media(max-width:560px){.settings{grid-template-columns:1fr;gap:10px}#stage{padding:18px;min-height:385px}#orb{bottom:18px;right:18px}#bubble{right:14px;width:calc(100% - 28px);padding:15px;bottom:calc(var(--size) + 32px)}nav{display:grid;grid-template-columns:repeat(4,1fr)}nav button{font-size:13px;padding:7px 0}h2{font-size:19px}.days{font-size:10px}.metric b{font-size:28px}#help{font-size:12px}#tip{right:calc(28px + var(--size))}#bubble p{margin:6px 0 10px}.row{gap:6px}.tools{gap:7px}.graph{height:130px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#stage{min-height:448px;transition:background-color .3s}
+#stage.night{background:radial-gradient(ellipse 68% 35% at 20% 115%,#17284b,transparent),radial-gradient(ellipse 56% 26% at 90% 110%,#231e42,transparent),#060709}
+#stage.night:before,.night>h3,.night>.muted,.night>.metric,.night>.graph,.night>.days{display:none}
+#orb{width:calc(var(--size)*1.65);height:var(--size);left:50%;right:auto;transform:translateX(-50%);bottom:16px}
+#orb canvas{width:255%;height:auto;left:50%;top:50%;transform:translate(-50%,-50%)}
+#tip{background:transparent;box-shadow:none;border:0;left:50%;right:auto;transform:translateX(-50%);bottom:calc(var(--size)*1.16 + 8px);padding:0;color:#506883;white-space:nowrap;font-size:12px}
+#bubble{bottom:calc(var(--size)*1.34 + 26px);left:50%;width:min(385px,92%);right:auto;transform:translateX(-50%);animation:none;border-radius:22px}
+.night #orb{width:calc(var(--size)*2.05);height:calc(var(--size)*1.27);bottom:46px;mix-blend-mode:screen;transition:bottom .56s cubic-bezier(.22,1,.36,1),width .5s,height .5s}
+.night #orb[aria-expanded=false]{bottom:calc(50% - var(--size)*.74);width:calc(var(--size)*2.85);height:calc(var(--size)*1.65)}
+.night #tip{color:#c8d6ee;letter-spacing:.07em;font-size:14px;bottom:auto;top:calc(50% + var(--size)*1.34)}
+.night #bubble{bottom:calc(var(--size)*1.58 + 64px);background:none;color:#eff6ff;box-shadow:none;border:0;padding:4px 9px}
+.night #bubble small,.night #close{color:#a8b8d4}.night #bubble b{color:#dceaff!important}.night #bubble p{font-size:18px;line-height:1.7;font-weight:450}.night #bubble .row button{background:#1d2534;color:#deebff}.night form{background:#141a26;border-color:#354054}.night form input{background:transparent;color:white}.night form button{background:#e0ebfc;color:#142038}
+.night #orb:focus-visible{outline:1px solid #a4cdfc}
+#theme{background:#15202b;color:white}#stage:not(.night) .graph{height:112px}#stage:not(.night) .days{padding:0}
+@media(max-width:560px){#stage{min-height:454px}#stage:not(.night) .graph{height:96px}.night #orb[aria-expanded=false]{width:min(44vw,calc(var(--size)*2.85))}.night #orb{width:min(40vw,calc(var(--size)*2.05))}.night #bubble p{font-size:16px}.night #bubble{bottom:calc(var(--size)*1.28 + 61px)}}
+@media(prefers-reduced-motion:reduce){.night #orb,#stage{transition:none}}
+</style></head><body><main>
+<header><h2>智能体入口<small>AGENT</small></h2><div class="row"><button id="theme">查看浅色界面</button><select aria-label="模拟反馈" id="outcome"><option>正常反馈</option><option>模拟错误</option><option>暂无数据</option></select><button id="tour">自动演示</button></div></header>
+<nav id="states" aria-label="切换智能体状态"></nav>
+<div id="stage" class="night">
+<h3>园区能耗概览</h3><div class="muted">滨江园区　/　12 月 14 日 — 20 日</div>
+<div class="metric"><div class="muted">本周用电量</div><b>42,860</b> kWh <span>↓ 8.2%</span></div>
+<svg class="graph" viewBox="0 0 850 146" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#a0d3ff" stop-opacity=".5"/><stop offset="1" stop-color="#a0d3ff" stop-opacity=".04"/></linearGradient><path id="line" d="M0 40C50 40 85 70 141 70S230 16 283 16S377 52 425 52S508 32 566 32S661 110 708 110S790 99 850 99"/></defs><use href="#line" fill="none" stroke="#558fd3" stroke-width="2.5"/><path d="M0 40C50 40 85 70 141 70S230 16 283 16S377 52 425 52S508 32 566 32S661 110 708 110S790 99 850 99V146H0Z" fill="url(#fill)"/></svg>
+<div class="days"><span>周一</span><span>周二</span><span>周三</span><span>周四</span><span>周五</span><span>周六</span><span>周日</span></div>
+<div id="tip">轻触微光，唤起助手</div>
+<div id="bubble" hidden aria-live="polite"></div>
+<button id="orb" aria-label="唤起能耗助手"><canvas width="520" height="300"></canvas></button>
+</div>
+<p id="help">将指针移到微光上，点击提问。切换至浅色界面可查看页底入口。可预选错误或无数据，体验重试。上方可逐个预览状态。</p>
+<div class="settings" id="params"></div>
+<div class="tools"><div class="row"><span id="state"></span><span id="feedback"></span></div><div class="row"><button id="reset">恢复默认</button><button id="import">导入配置</button><input hidden type="file" id="file" accept=".json"><button id="export">导出配置 JSON</button></div></div>
+<p class="muted">本地交互原型，使用示例数据和预设回答。输入内容不会上传。</p>
+</main><script>
+const initTune=null
+const el=k=>document.getElementById(k),orb=el('orb'),pop=el('bubble'),ctx=orb.querySelector('canvas').getContext('2d'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+const spec=[['size','入口尺寸',44,84,62,2,' px'],['breath','呼吸幅度',0,14,5,1,'%'],['hover','悬停放大',0,28,14,1,'%'],['halo','光晕强度',0,140,85,5,'%'],['spin','流动速度',30,200,100,5,'%'],['delay','思考时长',1,8,3,.5,' s']]
+let night=true;el('theme').onclick=()=>{night=!night;el('stage').className=night?'night':'';el('theme').textContent=night?'查看浅色界面':'查看深色近景';update()};let cfg={},s=0,tm,auto=false,query='',draft='',pinned=false,clock=0,scale=1,last=0,enter=0
+const states=['静默','悬停','点击','互动','思考','成功','错误','无数据']
+function settings(){return {effect:'Mist-Agent',version:1,values:{...cfg},night}}
+function update(){
+ for(const [k,,,,,,unit] of spec){el(k).value=cfg[k];el(k).nextElementSibling.textContent=cfg[k]+unit}
+ el('stage').style.setProperty('--size',cfg.size+'px')
+ if(parent!==window)parent.postMessage({mistConfig:settings()},'*')
+}
+function restore(o){const obj={};for(const [k,,min,max,d,step] of spec){const v=o?o.values[k]:d;if(!Number.isFinite(v)||v<min||v>max||(v-min)%step)throw Error();obj[k]=v}cfg=obj;update()}
+for(const [k,name,min,max,d,step] of spec){const label=document.createElement('label');label.innerHTML=name+'<input id="'+k+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'"><output></output>';el('params').append(label);el(k).oninput=e=>{cfg[k]=+e.target.value;update()}}
+restore(initTune);if(initTune?.night===false)el("theme").click()
+const sample='本周节电最多的是哪个系统？'
+function halt(){auto=false;pinned=false;clearTimeout(tm);el('tour').textContent='自动演示'}
+function ask(q,retry=false){halt();query=q||sample;draft='';show(4);tm=setTimeout(()=>{if(retry)el('outcome').selectedIndex=0;show(5+el('outcome').selectedIndex)},1000*cfg.delay)}
+function openChat(){halt();show(2);tm=setTimeout(()=>{show(3);el('query').focus({preventScroll:true})},reduced?0:420)}
+function show(n){
+ if(s===3&&el('query'))draft=el('query').value
+ s=n;enter=clock
+ ;[...el('states').children].forEach((b,i)=>b.setAttribute('aria-pressed',n===i))
+ el('state').textContent='当前 · '+states[n]
+ orb.setAttribute('aria-expanded',n>=3);orb.setAttribute('aria-label',n>=3?'收起能耗助手':'唤起能耗助手')
+ el('tip').hidden=n>=3;el('tip').textContent=['轻触微光，唤起助手','有什么可以帮你？','正在唤起…'][n]||''
+ pop.hidden=n<3
+ if(n<3)return
+ const reply=/周末/.test(query)?'周末两天共节电 1,400 kWh。':/用电量/.test(query)?'本周用电量为 42,860 kWh，较上周下降 8.2%。':'本周节电 3,828 kWh，冷冻站贡献了 57%。'
+ const text=['试试询问本周用电量或周末节电情况。','正在核对近两周的用电记录…',reply,'暂时无法读取记录，已保留你的问题。','当前时段没有采集记录，请换一个时间段。'][n-3]
+ const title=['能耗助手','正在思考','分析完成','连接失败','暂无数据'][n-3]
+ pop.innerHTML='<div class="tools" style="margin:0"><b style="color:'+(n===6?'#b34630':n===5?'#107960':'#15202b')+'">'+title+'</b><button id="close" aria-label="收起">×</button></div><small id="asked"></small><p>'+text+'</p><div class="row" id="ops"></div>'
+ if(n>3)el('asked').textContent=query||sample
+ el('close').onclick=()=>{halt();show(0)}
+ const action=(name,fn)=>{const b=document.createElement('button');b.textContent=name;b.onclick=fn;el('ops').append(b)}
+ if(n===3){
+ pop.insertAdjacentHTML('beforeend','<form style="margin-top:12px"><input id="query" maxlength="96" aria-label="输入问题" placeholder="输入问题…" autocomplete="off"><button class="dark">发送</button></form>')
+ el('query').value=draft
+ el('query').oninput=()=>{if(auto)halt()}
+ pop.querySelector('form').onsubmit=e=>{e.preventDefault();ask(el('query').value.trim())}
+ action('本周节电最多的系统',()=>ask(sample));action('周末节电',()=>ask('周末节电多少？'))
+ }else if(n===4)action('停止分析',()=>{halt();draft=query;show(3)})
+ else{if(n===6)action('重试',()=>ask(query,true));action(n===5?'继续提问':'修改问题',()=>{halt();draft=n===5?'':query;show(3);el('query').focus({preventScroll:true})})}
+ if(!reduced&&n!==4)pop.animate([{opacity:.4,transform:'translate(-50%,6px)'},{opacity:1,transform:'translate(-50%,0)'}],{duration:360})
+}
+states.forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{halt();pinned=true;show(i)};el('states').append(b)})
+orb.onpointerenter=e=>{if(!auto&&!pinned&&s===0&&e.pointerType!=='touch')show(1)}
+orb.onpointerleave=()=>{if(s===1&&!pinned&&!auto)show(0)}
+orb.onclick=()=>{if(s>=3){halt();show(0)}else openChat()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){halt();show(0)}})
+el('tour').onclick=()=>{
+ if(auto){halt();show(0);return}
+ halt();auto=true;query=sample;draft='';el('tour').textContent='停止演示'
+ const seq=[0,1,2,3,4,5+el('outcome').selectedIndex],delay=[1700,1500,440,2100,cfg.delay*1000]
+ function run(i){show(seq[i]);if(i===3)el('query').value=sample;if(i<5)tm=setTimeout(()=>run(i+1),delay[i]);else halt()}
+ run(0)
+}
+el('reset').onclick=()=>{halt();restore(null);if(!night)el("theme").click();el('outcome').selectedIndex=0;show(0);query=draft='';el('feedback').textContent=''}
+el('export').onclick=()=>{let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(settings(),null,2)],{type:'application/json'}));a.href=u;a.download='Mist-Agent.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),20000)}
+el('import').onclick=()=>el('file').click()
+el('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value='';try{let v=JSON.parse(await f.text());if(v.effect!=='Mist-Agent')throw Error();restore(v);if((v.night!==false)!==night)el("theme").click();el('feedback').textContent='已导入'}catch{el('feedback').textContent='配置不匹配'}}
+function field(){
+ const {sin,cos,min,max,abs,sqrt,PI}=Math
+ const lut=Float32Array.from({length:3601},(_,i)=>Math.exp(-i/360))
+ function g(x){let a=x*x*360;return a>=3600?0:lut[a|0]}
+ const profiles=[
+ [66,77,.64,.05,0,0],[90,91,.87,.2,0,0],[52,56,1,.42,0,0],[119,78,.85,.3,0,0],[138,89,1,.44,0,0],[96,62,.8,.98,0,0],[82,58,.72,0,1,0],[70,48,.5,0,0,1]]
+ let v=profiles[0].slice(),last=0,angle=0
+ return function render(img,t,state,age,o,dark,still=false){
+ const a=img.data,W=img.width,H=img.height
+ let dt=min(.1,max(0,t-last));last=t
+ let smooth=still?1:1-Math.exp(-dt*(state===2?15:6.8))
+ for(let j=0;j<v.length;j++)v[j]+=(profiles[state][j]-v[j])*smooth
+ angle+=dt*(1.12+max(0,(v[2]-.82)*11)*o.spin/100)
+ let b=angle,breath=o.breath/100*sin(t*1.72-.45),click=state===2?Math.sin(min(1,age/.38)*PI):0
+ const width=(v[1]+(state===1?(o.hover-14)*Math.min(1,age*4):0))*(1+breath*.91-.13*click),height=width,light=v[2]+breath*.65
+ const cx=W*.5+(state===6&&age<.46?5*sin(age*34)*(1-age/.46):0),cy=H*.5+3*sin(t*1.45)
+ const phase=sin(b),tilt=cos(b*.84),tint=v[3],red=v[4],gray=v[5],glow=o.halo/85,active=max(0,(v[0]-82)/56)
+ const spacing=12.3+1.1*phase
+ for(let i=0;i<W;i++){
+ let dx=i-cx,x=dx/width,u=x*x,fall=g(x*x*.9),soft=g(x*.83),rim=g(max(0,abs(dx)-width*.57)/21)
+ let color=.5+.5*sin(3.25*x-b*1.9),aqua=min(1,tint*.84+color*.37),peach=red+.9*active*(.5+.5*cos(b*1.45))*color
+ let a1=sin(x*3.5-b),a2=cos(x*4.2+b*1.6),fold=(a1*.12+a2*.055)*(.8+.38*active),arc=11*u/(1+u)
+ let ridge=cy+fold*height+arc
+ let spot=g((x-.52*phase)/.63),offset=sin(x*2+b)*9
+ let fr=66+140*peach+26*gray,fg=97+78*aqua+18*gray-20*peach,fb=249-64*aqua-84*peach-74*gray
+ for(let j=0,k=i*4;j<H;j++,k+=4*W){
+ let y=(j-cy)/height,z=(j-ridge)/height
+
+ const d=sqrt(u+y*y), disc=1/(1+Math.exp((d-.94)*17))
+ const aura=g((d-.83)/.43)*glow
+ const base=disc*g((d-.695)/.18)*g((x-.13*phase)/.56)*g((y-.68)/.46)
+ const mist=disc*(.53+.48*g((z+.12)/.66)),f=disc*g((y-.32)/.5)*g(x/.85)
+ let mesh=disc*g((z+.05)/.77)*g(u*.96)*(.57+.56*spot)
+ let dot=0
+ if(mesh>.004){
+ let bend=.24*offset*y+13*y*y*tilt
+ let m=(dx*(1-.13*y)+bend+7*sin(1.65*y+b+x))*1/spacing
+ let n=(j+height*fold*(.28-y*.48)+6*sin(x*2.6+y*2.8+b)+8*cos(b*.75)+y*y*6)/(spacing*.92)
+ let h=m-Math.round(m),q=n-Math.round(n)
+ let dist=min(h*h+q*q,(.5-abs(h))**2+(.5-abs(q))**2)
+ let blur=21+17*spot+9*phase*phase
+ dot=lut[min(3600,dist*blur*360|0)]*mesh
+ }
+ let core=base*(1.07+.19*color)+.46*disc*g((y-.49+.22*u)/.25)*g(x/.57)
+ let lo=(.19*aura+.55*mist+.48*f+.39*base)*light
+ let hot=light*(core*1.07+dot*.6*(1-base*.85))
+ let edge=min(1,(W*.5-abs(dx))/60)*min(1,(H*.5-abs(j-H*.5))/42)
+ if(dark){
+ let r=(fr*.8+35*peach)*lo+hot*(193+64*peach)
+ let green=(fg+.5*fg*aqua)*lo+hot*(224+29*aqua-37*peach)
+ let blue=fb*lo+hot*(250-55*peach)
+ a[k]=r;a[k+1]=green;a[k+2]=blue;a[k+3]=255*edge
+ }else{
+ let alpha=min(1,lo*1.34+.45*base+.5*dot)
+ let hi=min(1,hot*1.16)
+ a[k]=fr+(255-fr)*hi;a[k+1]=fg+(255-fg)*hi;a[k+2]=fb+(255-fb)*hi
+ a[k+3]=255*alpha*edge
+ }
+ }}
+ }
+}
+
+const lightField=field(),surface=ctx.createImageData(520,300)
+function animate(ms){
+ if(ms-last>=32&&!document.hidden){
+ clock+=Math.min(.06,(ms-last)/1000);last=ms
+ lightField(surface,reduced?0:clock,s,reduced?1:clock-enter,cfg,night,reduced)
+ ctx.putImageData(surface,0,0)
+ }
+ requestAnimationFrame(animate)
+}
+show(0);requestAnimationFrame(animate)
+</script></body></html>

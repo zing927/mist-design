@@ -1,0 +1,192 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>弥散呼吸 · 巡迹</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#15202b;background:#f2f5f8;font:15px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}main{width:min(90%,1120px);margin:clamp(28px,8vh,102px) auto}header,nav,.row,.title,.foot,label,.controls,footer,.bar{display:flex;align-items:center;gap:12px}header,.foot,.controls,footer{justify-content:space-between;flex-wrap:wrap}h1{font-size:24px;margin:0;font-weight:600}h1 small{font:500 12px Arial;letter-spacing:.16em;color:#607080;padding-left:16px}nav{background:#e6ebf1;padding:4px;gap:3px;border-radius:12px}button{border:0;background:transparent;color:#344250;cursor:pointer;font:inherit;padding:8px 16px;border-radius:9px;white-space:nowrap}button:hover{background:#dfe6ee}button[aria-pressed="true"],#play{background:#15202b;color:white}
+article{margin:30px 0;container-type:inline-size;position:relative;isolation:isolate;background:white;border-radius:clamp(15px,2.2vw,26px);overflow:hidden;box-shadow:0 6px 20px #253b4a0c,0 1px 3px #15202b0a}canvas{position:absolute;top:0;left:0;width:100%;height:auto;z-index:-1}section{padding:4.22cqw 4.3cqw 3.3cqw;font-size:1.72cqw;color:#586574}.title{gap:1.9cqw;font-weight:600;font-size:2.58cqw;color:#15202b}.title svg{width:4.82cqw;height:4.82cqw}h2{font-size:2.5cqw;line-height:1.4;font-weight:500;color:#15202b;margin:4.83cqw 0 1.32cqw}.foot{font-size:1.56cqw;margin-top:3cqw}.foot span:first-child{color:#2465be}.foot span:first-child:before{content:"";display:inline-block;width:.52em;height:.52em;background:currentColor;border-radius:100%;margin:0 .68em .08em 0}
+.controls{font-size:14px;color:#526272}.row{gap:28px;flex-wrap:wrap}.bar{gap:6px}label{gap:9px}output{font-variant-numeric:tabular-nums;min-width:42px;color:#15202b}input{margin:0;width:clamp(78px,10vw,136px);accent-color:#2666ad;cursor:pointer}#export{border:1px solid #d5dee7}footer{color:#637181;font-size:13px;margin-top:24px;padding-top:18px;border-top:1px solid #dce3ea}.clean section{visibility:hidden}#reset{font-size:13px;padding:6px 0}
+@media(max-width:780px){main{width:92%}header{gap:18px}h1{font-size:21px}.controls{gap:18px}.row{gap:12px 22px}nav{font-size:14px}button{padding:8px 12px}article{margin:20px 0}section{padding:22px 18px;font-size:13px}.title{font-size:18px;gap:12px}.title svg{width:34px;height:34px}h2{font-size:18px;margin:clamp(25px,6vw,46px) 0 14px}.foot{font-size:12px;margin-top:25px}canvas{height:max(120px,20cqw)}.bar{flex-wrap:wrap}footer{font-size:12px}.row{justify-content:space-between;flex:1 1 100%}}
+</style><style>#tuner{margin-top:20px;background:white;border:1px solid #dfe7ee;border-radius:16px;padding:16px 22px;font-size:14px}#paramGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px 32px;margin:16px 0 20px}#paramGrid label,.tuneRow{display:flex;align-items:center;gap:10px;flex-wrap:nowrap}#paramGrid input{width:0;min-width:34px;flex:1;margin:0}#paramGrid output{width:55px;min-width:0;text-align:right;color:#2465be;font:13px monospace}.tuneRow button{background:none;color:#2465be;padding:3px 0;font-size:13px}.tuneRow b,#tuneMsg{margin-right:auto}.tuneRow{flex-wrap:wrap;gap:14px}#tuneMsg{font-size:12px;color:#586574}@media(max-width:940px){#paramGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:610px){#paramGrid{grid-template-columns:1fr;gap:10px}#tuner{padding:14px}#paramGrid label{font-size:13px}}</style></head><body><main><header><h1>弥散呼吸<small>MIST / BREATH</small></h1><nav aria-label="呼吸幅度"><button>轻微</button><button>自然</button><button>深呼吸</button></nav></header>
+<article id="card"><canvas width="1280" height="256" aria-hidden="true"></canvas><section><div class="title"><svg viewBox="0 0 46 46" aria-hidden="true"><rect width="46" height="46" rx="13" fill="#15202b"/><path fill="white" d="M21 9 Q23 22 34 23 Q23 25 21 37 Q19 25 8 23 Q19 22 21 9 M33 7 L34.5 12 39 13.5 34.5 15 33 20 31.5 15 27 13.5 31.5 12Z"/></svg>能耗助手</div>
+<h2>对比近两周的用电记录，核对各系统节电量。</h2>滨江园区　 /　 12 月 14 日 — 20 日<div class="foot"><span>正在分析</span><span>14 天记录　·　4 个系统</span></div></section></article>
+<div class="controls"><div class="row"><label>周期<input id="period" type="range" min="4" max="12" value="7" step=".5"><output id="secs">7 秒</output></label><label>粒子<input type="range" id="grain" min="0" max="150" value="100"><output id="pct">100%</output></label><label>雾色<input type="range" id="tint" min="20" max="125" value="100"><output id="sat">100%</output></label></div>
+<div class="bar"><button id="play">暂停</button><button id="clean" aria-pressed="false">隐藏文字</button><button id="export">导出背景 PNG</button></div></div>
+<footer><span>粒子调至 0% 可单看雾层。导出时仅保留当前画面的白底背景和粒子。</span><button id="reset">恢复默认</button></footer><div id="tuner"><div class="tuneRow"><b>细节调节</b><button id="tuneReset">重置细节</button></div><div id="paramGrid"></div><div class="tuneRow"><span id="tuneMsg" role="status"></span><button id="tuneImport">导入配置</button><button id="tuneExport">导出配置 JSON</button><input hidden id="tuneFile" type="file" accept=".json"></div></div></main>
+<script>
+const initTune=null, schema=[["size","粒子大小",50,150,100,5,"%"],["wave","波面起伏",0,150,100,5,"%"],["x","光心横移",-200,160,0,5," px"],["y","光心下移",-40,60,0,2," px"],["spread","弥散范围",45,150,100,5,"%"],["spark","亮点强度",0,150,100,5,"%"]], fxID="Mist-Breathe"
+const byId=id=>document.getElementById(id), tuned={}, nativeKeys=["period","grain","tint"]
+function refreshTune(){refresh()}
+function extras(){return [active]}
+function applyExtra(z){active=z[0]}
+function snapshot(){return {effect:fxID,version:1,values:{...tuned},controls:Object.fromEntries(nativeKeys.map(id=>[id,+byId(id).value])),options:extras()}}
+function publish(){if(parent!==window)parent.postMessage({mistConfig:snapshot()},'*')}
+function syncTune(){
+ for(const [key,name,min,max,def,step,unit] of schema){
+ const r=byId('cfg-'+key);r.value=tuned[key];r.nextElementSibling.textContent=tuned[key]+unit
+ }
+ refreshTune();publish()
+}
+function loadTune(obj){
+ if(obj.effect!==fxID||obj.version!==1)throw Error()
+ for(const [key,,min,max,,step] of schema){
+ let v=obj.values[key];if(!Number.isFinite(v)||v<min||v>max||Math.abs(Math.round((v-min)/step)-(v-min)/step)>.00001)throw Error()
+ }
+ for(const id of nativeKeys){const node=byId(id).cloneNode(true),n=obj.controls[id];node.value=n;if(!Number.isFinite(n)||+node.value!==n)throw Error()}
+ if(!Array.isArray(obj.options)||obj.options.length!==extras().length||obj.options.some((n,i)=>!Number.isInteger(n)||n<0||n>(i<2?2:100)))throw Error()
+ for(const id of nativeKeys)byId(id).value=obj.controls[id]
+ for(const [k] of schema)tuned[k]=obj.values[k]
+ applyExtra(obj.options);syncTune()
+}
+function setDefaults(){for(const [k,,,v,d] of schema)tuned[k]=d}
+setDefaults()
+function setupTune(){
+ const group=byId('paramGrid')
+ for(const [key,name,min,max,def,step] of schema){
+ const l=document.createElement('label')
+ l.innerHTML='<span>'+name+'</span><input type="range" id="cfg-'+key+'" min="'+min+'" max="'+max+'" step="'+step+'"><output></output>'
+ group.append(l)
+ byId('cfg-'+key).oninput=e=>{tuned[key]=+e.target.value;syncTune()}
+ }
+ const reset=byId('reset'),oldReset=reset.onclick
+ reset.onclick=()=>{setDefaults();oldReset();syncTune()}
+ byId('tuneReset').onclick=()=>{setDefaults();syncTune()}
+ byId('tuneExport').onclick=()=>{
+ let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'}));a.href=u;a.download=fxID+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),20000)}
+ byId('tuneImport').onclick=()=>byId('tuneFile').click()
+ byId('tuneFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;e.target.value='';try{loadTune(JSON.parse(await file.text()));byId('tuneMsg').textContent='已导入'}catch{byId('tuneMsg').textContent='请选择当前动效导出的 JSON'} }
+ for(const ev of ['click','input','change'])document.addEventListener(ev,publish)
+ if(initTune)loadTune(initTune);else syncTune()
+}
+
+
+// Deterministic two-breath loop. All coordinates are in the 1280 x 256 header.
+function makeBreath(){
+ const W=1280,H=256,T=2*Math.PI,{cos,sin,exp,max,min,sqrt,floor}=Math
+ const fade=(n)=>{let x=min(1,max(0,n));return x*x*(3-2*x)}
+ const clouds=[
+ // center, height, standard deviation, drift, phase
+ [943,72,159,36,34,.2],[716,47,142,30,43,1.3],[1158,24,120,42,27,2.3],
+ [487,8,197,42,19,3],[139,1,130,29,13,2.4],[822,98,230,45,33,1.2]]
+ const LUT=Float32Array.from({length:4096},(_,i)=>exp(-i/356))
+ function bell(x){let n=(x*x*356)|0;return n>=4096?0:LUT[n]}
+ const stride=4,nx=W/stride+1,ny=H/stride+1,field=new Float32Array(nx*ny*3)
+ const presets=[[.52,.73,.65],[1,1,1],[1.35,1.18,1.17]]
+ function draw(p,time,level=1,grain=1,strength=1){
+ const [reach,veil,opacity]=presets[level],b=(time%14)*T/14
+ // A slow intake followed by a longer release. Each depth plane lags slightly.
+ const phase=2*b+1.38+.23*sin(2*b-.15)
+ const cycle=(.5-.5*cos(phase))
+ const mint=627+116*sin(b+.6),iris=1000+78*sin(b*2-1.8)
+ const spots=clouds.map(([x,y,rx,ry,wind,lag],c)=>{
+ const f=phase-lag*.39
+ const lift=.5-.5*cos(f)
+ return [x+reach*(wind*sin(b+lag)+12*sin(f)), y+(c===5?30:17)*reach*(lift-.48)+reach*9*sin(b-lag),
+  rx*(1+reach*.32*(.50-lift)),ry*(1+reach*.49*(.48-lift)),lift]
+ })
+ for(let ix=0;ix<nx;ix++){
+ let x=ix*stride, cool=bell((x-iris)/229),green=bell((x-mint)/272),blue=bell((x-123)/223)
+ let valley=98+22*green+19*cool+reach*(14*sin(x*.007+b)+32*(cycle-.5))
+ const [x1,y1,w1,h1,l1]=spots[0],[x2,y2,w2,h2,l2]=spots[1],[x3,y3,w3,h3,l3]=spots[2]
+ let c1=bell((x-x1)/(1.46*w1))*(.29+.71*l1),c2=bell((x-x2)/(1.4*w2))*(.37+.63*l2),c3=bell((x-x3)/(1.46*w3))*(.28+.72*l3)
+ for(let iy=0;iy<ny;iy++){
+ const y=iy*stride,j=(iy*nx+ix)*3
+ const head=bell(y/(valley*.67))*strength
+ const a=veil*strength*c1*bell((y-y1)/(1.99*h1)),g=veil*strength*c2*bell((y-y2)/(2.08*h2)),h=veil*strength*c3*bell((y-y3)/(1.78*h3))
+ field[j]=255-(54+6*blue-3*green)*head-34*a-36*g-19*h
+ field[j+1]=255-(26-8*green+5*cool)*head-31*a-6*g-13*h
+ field[j+2]=255-(4+13*green-3*blue)*head+3*a-19*g-2*h
+ }}
+ for(let y=0,k=0;y<H;y++){
+ let j0=(y>>2)*nx*3,f=(y%4)/4
+ for(let x=0;x<W;x+=4,j0+=3){
+ let j1=j0+nx*3
+ for(let i=0;i<3;i++){
+ let v=field[j0+i]*(1-f)+field[j1+i]*f
+ let d=(field[j0+i+3]*(1-f)+field[j1+i+3]*f-v)*.25
+ p[k+i]=v;p[k+i+4]=v+d;p[k+i+8]=v+2*d;p[k+i+12]=v+3*d
+ }
+ p[k+3]=p[k+7]=p[k+11]=p[k+15]=255;k+=16
+ }}
+ if(!grain||!strength)return
+ // Thin, staggered rows wrap over a moving surface. Light travels through
+ // the sheet independently of its displacement. The mist beneath is unchanged.
+ const pulse=.5-.5*cos(phase-.47),flow=b*4
+ const focus=901+tuned.x+43*sin(b+.6)+24*sin(phase)
+ const size=1+reach*.045*(pulse-.5)
+ const energy=opacity*grain*strength*(.45+.55*pulse)
+ for(let row=-24;row<=25;row++){
+ const v=row*5.65,side=(row&1)*.5
+ const bend=bell((v-35)/68),tail=bell((v-48)/41)
+ for(let col=-56;col<=47;col++){
+ const u=(col+side)*12.2*size,q=u/348
+ const roll=.0105*u-flow+.006*v
+ const fold=.016*u+2*b-.012*v
+ const bow=reach*tuned.wave/100*(14*sin(roll)+7*sin(fold)+10*sin(.005*u-2*b))
+ const x=896+u+reach*(7*cos(phase+.005*u)+10*sin(b+.02*v)+.043*v*sin(fold))
+           +bend*reach*(19*sin(roll+.6)+12*sin(fold)+.08*u)
+ if(x<-9||x>=W+9)continue
+ const y=57+tuned.y+v+reach*(29*(pulse-.5)+7*sin(b+q))+bow*(.48+.64*bend)
+             +tail*reach*8*sin(roll+.85)-17*q*q
+ if(y<-9||y>=208)continue
+ // Ease into focus in the middle of the coloured mist and lose contrast on white.
+ const lobe=.5+.5*cos(.011*u-flow-.011*v+.5*sin(phase))
+ const patch=bell((x-focus)/(334+30*sin(phase+.6)))
+ const layer=bell((v-5-10*sin(roll+.9))/((51+9*pulse)*tuned.spread/100))
+ const a=energy*patch*layer*(.42+.62*lobe)*fade((205-y)/90)*fade((x-300)/230)
+ if(a<.009)continue
+ const green=bell((x-mint)/248),cr=46+7*green,cg=111+56*green,cb=228-52*green
+ const sharp=layer*(.56+.44*lobe)
+ const radius=(3.30-1.05*sharp+.24*sin(roll-.45))*tuned.size/100
+ const edge=radius*2.15,inv=1/(radius*radius)
+ const left=max(0,floor(x-edge)),right=min(W-1,floor(x+edge)),bottom=min(H-1,floor(y+edge))
+ for(let yy=max(0,floor(y-edge));yy<=bottom;yy++){
+ const dy=(yy-y)**2*1.08
+ for(let xx=left;xx<=right;xx++){
+ const d=((xx-x)**2+dy)*inv
+ if(d>4.6)continue
+ const core=LUT[(d*356)|0],halo=LUT[(d*99)|0]
+ const glow=min(1,a*1.13*core*tuned.spark/100),tint=a*(.23*halo-.225*core)*(.68+.32*fade((140-y)/78))
+ const j=(yy*W+xx)*4
+ p[j]+=glow*(255-p[j])+tint*(cr-p[j])
+ p[j+1]+=glow*(255-p[j+1])+tint*(cg-p[j+1])
+ p[j+2]+=glow*(255-p[j+2])+tint*(cb-p[j+2])
+ }}
+ }}
+ }
+ return {draw,width:W,height:H}
+}
+
+const $=s=>document.querySelector(s),canvas=$('canvas'),fx=makeBreath(),ctx=canvas.getContext('2d',{alpha:false}),buf=ctx.createImageData(1280,256)
+let active=1,t=0,last=null,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+const buttons=[...document.querySelectorAll('nav button')]
+function render(){
+ fx.draw(buf.data,t,active,+$('#grain').value/100,+$('#tint').value/100)
+ ctx.putImageData(buf,0,0)
+}
+function refresh(){
+ buttons.forEach((button,i)=>button.setAttribute('aria-pressed',i===active))
+ $('#play').textContent=playing?'暂停':'播放'
+ $('#secs').textContent=$('#period').value+' 秒'
+ $('#pct').textContent=$('#grain').value+'%'
+ $('#sat').textContent=$('#tint').value+'%'
+ render()
+}
+buttons.forEach((b,i)=>b.onclick=()=>{active=i;refresh()})
+document.querySelectorAll('input').forEach(input=>input.oninput=refresh)
+$('#play').onclick=()=>{playing=!playing;last=null;refresh()}
+$('#clean').onclick=()=>{let on=$('#card').classList.toggle('clean');$('#clean').setAttribute('aria-pressed',on);$('#clean').textContent=on?'显示文字':'隐藏文字'}
+$('#reset').onclick=()=>{active=1;t=0;$('#period').value=7;$('#grain').value=100;$('#tint').value=100;if($('#card').classList.contains('clean'))$('#clean').click();refresh()}
+$('#export').onclick=()=>{
+ let target=document.createElement('canvas');target.width=1280;target.height=380
+ let c=target.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,1280,380);c.drawImage(canvas,0,0)
+ const link=document.createElement('a');link.href=target.toDataURL('image/png');link.download='Mist-Breath-'+(active+1)+'-'+Math.round(t*100)+'.png';link.click()
+}
+function tick(ms){
+ if(last===null)last=ms
+ if(ms-last>=30){
+ if(playing&&!document.hidden){t=(t+Math.min(ms-last,100)*.007/Number($('#period').value))%14;render()}
+ last=ms}
+ requestAnimationFrame(tick)
+}
+refresh();requestAnimationFrame(tick)
+
+setupTune()
+</script></body></html>

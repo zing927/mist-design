@@ -1,0 +1,283 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mist · 流体薄雾</title><style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#f2f5f8;color:#15202b;font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}main{width:min(92%,1050px);margin:6vh auto;padding:5px 0}
+.bar,.set,.name,label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.bar{justify-content:space-between}.name{font-size:22px;font-weight:600}.name small{font:12px Arial;letter-spacing:.15em;color:#647586}button,select{border:0;color:#334657;background:#e5ebf1;font:inherit;font-weight:500;cursor:pointer;padding:8px 14px;border-radius:9px}button:hover{background:#d6e2ed}button[aria-pressed=true],button.main{background:#15202b;color:white}button:focus-visible{outline:3px solid #479afa}button:disabled{opacity:.62;cursor:default}input{accent-color:#2465be;cursor:pointer;width:105px;margin:0}output{min-width:44px;font:13px monospace}article{position:relative;isolation:isolate;background:#fff;border-radius:2.16% / 9.2%;box-shadow:0 2px 6px #1424350b;overflow:hidden;margin:24px 0;container-type:inline-size}canvas{position:absolute;top:0;left:0;width:100%;height:100%;z-index:-1}section{display:flex;flex-direction:column;justify-content:space-between;min-height:23.51cqw;padding:3cqw 3.6cqw 2.65cqw}.id{display:flex;align-items:center;gap:1.3cqw;font-weight:600;font-size:2.2cqw}.id svg{width:4.3cqw;height:4.3cqw}h2{font-size:2.45cqw;font-weight:500;margin:1.4cqw 0;line-height:1.5}.foot{font-size:1.6cqw;color:#586574}.foot button{font-size:1.55cqw;padding:.55cqw 1.55cqw}#status{font-size:1.55cqw;margin-left:auto;font-weight:500;color:#2465be}#status:before{content:"";display:inline-block;width:.52em;height:.52em;border-radius:50%;background:currentColor;vertical-align:middle;margin-right:.55em}
+#mix,#journey{margin-top:18px}.strip{margin:20px 0 12px;display:flex;align-items:center;gap:16px;color:#566779}.strip input{flex:1;width:0}.strip output{min-width:92px}p{margin:15px 0 0;font-size:13px;color:#586574;padding-top:14px;border-top:1px solid #d9e2eb}
+#mix label{justify-content:space-between;flex:1}#mix label input{flex:1;min-width:42px;width:0}#mix{display:grid;grid-template-columns:repeat(3,1fr);gap:25px}#journey button{flex:1;text-align:left;border-radius:0;padding:10px 0;border-top:3px solid #d5dfe9;background:transparent;color:#586574}#journey button[aria-pressed=true]{color:#2465be;border-color:currentColor}#result{margin-left:auto}
+@media(max-width:700px){.name{font-size:18px}.name small{font-size:10px}button,select{font-size:13px;padding:7px 10px}.bar{gap:12px}#mix{grid-template-columns:1fr;gap:10px}section{padding:18px;min-height:210px}.id{font-size:17px;gap:9px}.id svg{width:32px;height:32px}h2{font-size:17px;margin:15px 0}#status,.foot,.foot button{font-size:12px}.foot button{padding:6px 10px}article{margin:16px 0;border-radius:8px / 18px}.set{gap:7px}.strip{gap:6px}#journey button{font-size:12px}.foot{gap:5px}}
+</style><style>#tuner{margin-top:20px;background:white;border:1px solid #dfe7ee;border-radius:16px;padding:16px 22px;font-size:14px}#paramGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px 32px;margin:16px 0 20px}#paramGrid label,.tuneRow{display:flex;align-items:center;gap:10px;flex-wrap:nowrap}#paramGrid input{width:0;min-width:34px;flex:1;margin:0}#paramGrid output{width:55px;min-width:0;text-align:right;color:#2465be;font:13px monospace}.tuneRow button{background:none;color:#2465be;padding:3px 0;font-size:13px}.tuneRow b,#tuneMsg{margin-right:auto}.tuneRow{flex-wrap:wrap;gap:14px}#tuneMsg{font-size:12px;color:#586574}@media(max-width:940px){#paramGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:610px){#paramGrid{grid-template-columns:1fr;gap:10px}#tuner{padding:14px}#paramGrid label{font-size:13px}}</style></head><body><main>
+<div class="bar"><div class="name">流体薄雾 <small>FLUID</small></div><div class="set" id="options"></div></div>
+<div class="set" id="journey" hidden><button>01　用户唤起</button><button>02　过程加载</button><button>03　结果反馈</button></div>
+<article><canvas width="970" height="228" aria-hidden="true"></canvas><section><div class="id"><svg viewBox="0 0 46 46"><rect width="46" height="46" rx="13" fill="#15202b"/><path fill="white" d="M21 9Q23 22 34 23Q23 25 21 37Q19 25 8 23Q19 22 21 9M33 7L34.5 12 39 13.5 34.5 15 33 20 31.5 15 27 13.5 31.5 12Z"/></svg>能耗助手<span id="status"></span></div>
+<h2 id="body" aria-live="polite"></h2><div class="bar foot"><span id="hint"></span><button class="main" id="go">唤起助手 ↗</button><span id="meta">14 天记录　·　4 个系统</span></div></section></article>
+<div id="mix" hidden></div>
+<div class="strip"><button id="play">暂停</button><input type="range" id="time" aria-label="播放进度" min="0" step=".01" value="0" max="12"><output id="stamp"></output></div>
+<div class="bar"><div class="set"><label>速度<select id="speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select></label><label id="level">强度<input id="power" type="range" min="0" max="120" value="100"><output id="amt"></output></label></div><div class="set"><button id="reset">恢复默认</button><button id="save">导出背景 PNG</button></div></div>
+<p id="note"></p>
+<div id="tuner"><div class="tuneRow"><b>细节调节</b><button id="tuneReset">重置细节</button></div><div id="paramGrid"></div><div class="tuneRow"><span id="tuneMsg" role="status"></span><button id="tuneImport">导入配置</button><button id="tuneExport">导出配置 JSON</button><input hidden id="tuneFile" type="file" accept=".json"></div></div></main><script>
+const initTune=null, schema=[["drift","横向漂移",0,150,100,5,"%"],["lift","上下起伏",0,150,100,5,"%"],["reach","雾层高度",40,120,100,5,"%"],["mint","薄荷色域",40,150,100,5,"%"],["iris","蓝色色域",40,150,100,5,"%"],["offset","色心偏移",-25,25,0,1,"%"]], fxID="Mist-Fluid"
+const byId=id=>document.getElementById(id), tuned={}, nativeKeys=["speed","power"]
+function refreshTune(){paint()}
+function extras(){return [lock,branch,...ranges.map(r=>+r.value)]}
+function applyExtra(z){lock=z[0];branch=z[1];ranges.forEach((r,j)=>{r.value=z[j+2]});mark('options',mix?presets.findIndex(p=>p.every((x,j)=>x===z[j+2])):flow?branch:lock)}
+function snapshot(){return {effect:fxID,version:1,values:{...tuned},controls:Object.fromEntries(nativeKeys.map(id=>[id,+byId(id).value])),options:extras()}}
+function publish(){if(parent!==window)parent.postMessage({mistConfig:snapshot()},'*')}
+function syncTune(){
+ for(const [key,name,min,max,def,step,unit] of schema){
+ const r=byId('cfg-'+key);r.value=tuned[key];r.nextElementSibling.textContent=tuned[key]+unit
+ }
+ refreshTune();publish()
+}
+function loadTune(obj){
+ if(obj.effect!==fxID||obj.version!==1)throw Error()
+ for(const [key,,min,max,,step] of schema){
+ let v=obj.values[key];if(!Number.isFinite(v)||v<min||v>max||Math.abs(Math.round((v-min)/step)-(v-min)/step)>.00001)throw Error()
+ }
+ for(const id of nativeKeys){const node=byId(id).cloneNode(true),n=obj.controls[id];node.value=n;if(!Number.isFinite(n)||+node.value!==n)throw Error()}
+ if(!Array.isArray(obj.options)||obj.options.length!==extras().length||obj.options.some((n,i)=>!Number.isInteger(n)||n<0||n>(i<2?2:100)))throw Error()
+ for(const id of nativeKeys)byId(id).value=obj.controls[id]
+ for(const [k] of schema)tuned[k]=obj.values[k]
+ applyExtra(obj.options);syncTune()
+}
+function setDefaults(){for(const [k,,,v,d] of schema)tuned[k]=d}
+setDefaults()
+function setupTune(){
+ const group=byId('paramGrid')
+ for(const [key,name,min,max,def,step] of schema){
+ const l=document.createElement('label')
+ l.innerHTML='<span>'+name+'</span><input type="range" id="cfg-'+key+'" min="'+min+'" max="'+max+'" step="'+step+'"><output></output>'
+ group.append(l)
+ byId('cfg-'+key).oninput=e=>{tuned[key]=+e.target.value;syncTune()}
+ }
+ const reset=byId('reset'),oldReset=reset.onclick
+ reset.onclick=()=>{setDefaults();oldReset();syncTune()}
+ byId('tuneReset').onclick=()=>{setDefaults();syncTune()}
+ byId('tuneExport').onclick=()=>{
+ let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'}));a.href=u;a.download=fxID+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),20000)}
+ byId('tuneImport').onclick=()=>byId('tuneFile').click()
+ byId('tuneFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;e.target.value='';try{loadTune(JSON.parse(await file.text()));byId('tuneMsg').textContent='已导入'}catch{byId('tuneMsg').textContent='请选择当前动效导出的 JSON'} }
+ for(const ev of ['click','input','change'])document.addEventListener(ev,publish)
+ if(initTune)loadTune(initTune);else syncTune()
+}
+
+
+// Mist • time in seconds, 12 s cycle. mode 0 mist, 1 aurora, 2 points, 3 adaptive.
+// The draw function accepts a transparent or opaque RGBA Uint8ClampedArray.
+const Mist=(()=>{
+const {sin,cos,PI,exp,floor,min,max}=Math, tau=PI*2
+function S(x){return x<=0?0:x>=1?1:x*x*(3-2*x)}
+const table=Float32Array.from({length:4096},(_,i)=>exp(-i/360))
+function G(x){let a=(x*x*360)|0;return a>=4096?0:table[a]}
+function state(t,lock=-1){
+ const q=lock<0?t%12:[0,3.6,7.3,10][lock]
+ const e=(start,d)=>S((q-start)/d), end=e(11.25,.75)
+ const b=e(1.65,.95),c=e(5.75,.95),d=e(8.55,.95)
+ return [1-b+end,b-c,c-d,d-end]
+}
+// D, E, F. A texture is generated once so fine grain never flickers between frames.
+const N=1024, noise=new Float32Array(N*256), rim=new Map()
+let seed=711
+for(let i=0;i<noise.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;noise[i]=seed/4294967296-.5}
+function border(W,H,R){
+ const id=[W,H,R].join()
+ if(rim.has(id))return rim.get(id)
+ let path=[],width=W-2*R,height=H-2*R,Q=PI*R/2,P=2*(width+height+2*Q)
+ for(let i=0;i<H;i++)for(let j=0;j<W;j++){
+  let x=j+.5,y=i+.5,dx=Math.abs(x-W*.5)-width*.5,dy=Math.abs(y-H*.5)-height*.5
+  let d=R-(Math.hypot(max(dx,0),max(dy,0))+min(0,max(dx,dy)))
+  if(d>74)continue
+  let u=0
+  if(dx>0&&dy>0){
+    let th=Math.atan2(dy,dx)*R
+    u=x<W/2?(y<H/2?P-Q+th:2*width+2*Q+height+Q-th):(y<H/2?width+Q-th:width+Q+height+th)
+  }else if(dy>dx)u=y<H/2?x-R:width+height+2*Q+W-R-x
+  else u=x>W/2?width+Q+y-R:P-Q-(y-R)
+  path.push(4*(i*W+j),u/P,G((d-1.15)/1.65),G(d/11),G(d/31))
+ }
+ let buf=new Float32Array(path);rim.set(id,buf);return buf
+}
+function materials(p,W,H,style,t,power=1,lock=-1,corner=21){
+ const s=state(t,lock),a=s[1]+.56*s[2],q=t*tau/12,phase=q-.34*sin(q),k=power*(.46+.54*a)
+ if(style===4){
+  p.fill(255)
+  const path=border(W,H,corner),head=(phase/tau*2+.79)%1
+  for(let i=0;i<path.length;i+=5){
+   let ix=path[i],u=path[i+1]-head;u-=floor(u+.5)
+   const b=G(u/(u>0?.045:.136)),g=G((u+.14)/.11),c=G((u-.39)/.083)+G((u+.61)/.083)
+   const line=path[i+2],soft=path[i+3],haze=path[i+4],v=k*(.88*line+.32*soft+.18*haze)
+   p[ix]=255-power*21*line-v*(190*b+145*g+159*c)
+   p[ix+1]=255-power*12*line-v*(108*b+30*g+53*c)
+   p[ix+2]=255-power*5*line-v*(8*b+54*g+13*c)
+  }
+  return p
+ }
+ const grav=.062*sin(phase),mat=style===5
+ for(let x=0;x<W;x++){
+  let X=x/W,lift=.89+.13*sin(7*X-phase)+.12*a,
+  gate=S((X-.28)/.26)*k,green=G((X-.49-.115*sin(q))/.22)
+  const mx= (X-.71-grav),kx=mx*mx
+  const ridge=.25+.18*sin(8*X+phase)+.039*cos(25*X-2*q)+.018*sin(65*X+3*q)
+  const peak=.31+.137*cos(11*X-2*phase)+.052*sin(24*X-q)
+  const island=G((X-.74+.14*cos(2*q))/.22),island2=G((X-.63-.14*sin(q))/.18)
+  const shade=.5+.5*sin(15*X-2*q)
+  for(let y=0,j=x*4;y<min(H,162);y++,j+=W*4){
+   let Y=y/162,light=max(0,1-Y/(.82*lift)),v=light*light*power
+   let cr=255-57*v,cg=255-(31-11*green)*v,cb=255-21*green*v
+   if(gate>.0001){
+    if(mat){
+     // A shallow, tilted glass lens with optically compressed ribs.
+     const f=Y-.09+.35*mx+.065*sin(phase*2)
+     const radius=kx*8+f*f*4.4
+     let inner=S((1-radius)*45),bl=G((radius-.99)/.16),hi=G((radius-.982)/.024)
+     let e=(mx+.36*.16*Y+.015*sin(phase*2)+.065*radius)*35
+     let z=e-floor(e),flute=z*z*(1-S((z-.918)/.082)),gloss=G((z-.83)/.135)
+     let D=inner*(.34+.58*G((f-.22)/.17)),blue=G((mx+.065*sin(q))/.157)
+     const white=hi*36+gloss*D*32+inner*16*G((f-.115+.17*mx)/.09)
+     const refract=gate*(.65+.35*S((X-.36)/.17))
+     cr+=refract*(white-D*(16+74*flute+45*shade)-41*bl)
+     cg+=refract*(white-D*(9+47*flute+35*blue)-28*bl)
+     cb+=refract*(white-D*(5+35*flute)*(1-blue)-7*bl)
+    }else{
+     // Stationary fine dither over a moving, warped density field.
+     let index=y*N+x,nd=noise[index],off=noise[(y>>2)*N+(x>>2)]*.024
+     let R=(Y-ridge+off),T=(Y-peak-off)
+     let d1=G(R/(.102+.075*shade))*island,d2=G(T/.171)*island2
+     let fog=G((R+.05)/.28)*island+G((T+.04)/.25)*island2
+     let mass=(d1+d2)*.53+.24*fog
+     const grain=nd*1.17+noise[(y>>1)*N+((x>>1)+323)]*.29
+     const frost=gate*(.17*fog+mass*grain)*S((.8-Y)/.18)
+     cr-=gate*(34*d1+36*d2)+92*frost
+     cg-=gate*(33*d1+5*d2)+66*frost
+     cb-=gate*(-5*d1+21*d2)+35*frost
+    }
+   }
+   p[j]=cr;p[j+1]=cg;p[j+2]=cb;p[j+3]=255
+  }
+ }
+ if(H>162)p.fill(255,162*W*4)
+ return p
+}
+
+function draw(p,W,H,style,t,intensity=1,lock=-1,lightPower=intensity){
+ if(style>=4)return materials(p,W,H,style,t,intensity,lock)
+ const weights=state(t,lock),[idle,an,gen,done]=weights
+ const a=an+.61*gen, b=(style===3?(1-done)*t+done*10:t)*tau/12, u=sin(b-.6),v=sin(b*2+.9),l=sin(b*3-.6)
+ const phase=b+0.36*sin(b-1.3),r=style===3?an:style===1?1:0
+ const points=style===2?1:0
+ const speed=style===3?1-done:1
+ const pulse=(.5-.5*cos(3*b+.3)), strength=(.33+.67*a)*intensity
+ for(let j=0;j<W;j++){
+  let x=j/(W-1),gate=S((x-.34)/.22)*S((1.09-x)/.16)
+  let mint=G((x-.43-(.155*u+.065*v*a)*tuned.drift/100-(tuned.offset||0)/100)/(.233*(tuned.mint||100)/100)),iris=G((x-.82-.117*v*tuned.drift/100-(tuned.offset||0)/100)/(.21*(tuned.iris||100)/100)),cyan=G((x-.17+.14*u)/.195)
+  let z=(.87+.16*a+(.13*speed*sin(6*x-b)+.1*a*sin(10*x-b*2))*(tuned.lift??100)/100)
+  let R=(59-3*mint+4*iris+4*cyan)*(1+.27*a),L=(31-12*mint+11*iris-4*cyan)*(1+.19*a),B=(17+9*a)*mint+5*iris
+  let amp=.72+.55*pulse, m=phase*2
+  const curve=.318+amp*(.105*sin(8.4*x-m)+.048*sin(15*x+phase))+.05*cos(5*x+phase)
+  const curve2=.30+.135*sin(9*x+m+1.2)+.048*sin(20*x-b)
+  let bright=G((x-.7-.178*sin(m))/ .133),aur=r*gate*(.33+.67*a)*lightPower, f=aur*(.84+.22*v)
+  let aa=aur*(.7+.43*pulse), shine=aur*(.27+.73*bright)
+  for(let i=0,k=j*4;i<H;i++,k+=W*4){
+   let y=i/H, fade=1-min(1,y/Math.min(1,.85*z*tuned.reach/100)), linear=fade*fade*intensity
+   let cr=255-R*linear,cg=255-L*linear,cb=255-B*linear
+   if(aur>.0001){
+    let dy=y-curve,e=y-curve2
+    let blue=aa*G((dy+.075)/.149), green=f*G((e+.07)/.114)
+    let glint=shine*(.76*G(dy/.029)+.5*G(dy/.008))+aur*.55*G(e/.012)
+    let haze=aur*G((dy-.04)/.095)
+    cr+=-76*blue-70*green+63*glint+14*haze
+    cg+=-71*blue+4*green+57*glint+9*haze
+    cb+=15*blue-33*green+35*glint
+   }
+   p[k]=cr;p[k+1]=cg;p[k+2]=cb;p[k+3]=255
+  }
+ }
+ if(points){
+  let scale=W/970
+  for(let i=0;i<27;i++){
+   let depth=i/26,zd=depth-.5
+   for(let j=0;j<111;j++){
+    let x=.305+.00675*(j+((i%2)*.5))+ .015*sin(phase*2+depth*2+j*.07)
+    const sweep=G((x-.72-.229*sin(phase*2-.5))/.099)
+    const gate=S((x-.34)/.21)*S((1.045-x)/.115)*sin(PI*depth)**.61
+    let yy=.342+.108*sin(10*x-phase*2+zd*2.6)+.068*cos(17*x+phase+zd*3)+zd*(.34+.08*cos(15*x+phase))
+    let sy=yy*H,sx=x*W
+    let lum=.5+.5*sin(i*123.45+j*81.44+b*3)
+    let rad=(.89+.52*lum+.5*sweep+.28*depth)*scale
+    let alpha=gate*strength*(.54+.31*sweep+.27*lum)
+    let cool=.5+.5*sin(x*14+b)
+    if(alpha<=.006)continue
+    for(let py=max(0,floor(sy-rad));py<=min(H-1,sy+rad);py++)for(let px=floor(sx-rad);px<=sx+rad;px++){
+     if(px<0||px>=W)continue
+     let dx=px-sx,dy=py-sy,dist=dx*dx+dy*dy
+     if(dist>rad*rad)continue
+     let k=(py*W+px)*4,h=min(1,alpha*min(1,(rad*rad-dist)/rad))
+     p[k]+=h*(13+59*cool-p[k]);p[k+1]+=h*(164-64*cool-p[k+1]);p[k+2]+=h*(171+64*cool-p[k+2])
+    }
+   }
+  }
+ }
+ return p
+}
+return {draw,state}
+})()
+
+const $=id=>document.getElementById(id),mode=0,flow=mode===4,mix=mode===3,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),buf=ctx.createImageData(970,228),topImg=ctx.createImageData(970,162),rimImg=ctx.createImageData(970,228)
+const presets=[[85,45,0],[60,0,90],[42,74,54]],ranges=[],duration=flow?8:12
+const labels=['流体薄雾','极光呼吸','边缘流光'],singles=[[100,0,0],[100,100,0],[0,0,100]]
+let playing=!flow&&!reduce,t=0,last=0,branch=0,stage=-1,prev='',lock=1
+$('time').max=duration;$('go').hidden=$('journey').hidden=!flow;$('meta').hidden=flow;$('mix').hidden=!mix;$('level').hidden=mix
+function buttons(id,names,fn){names.forEach((v,i)=>{const b=document.createElement('button');b.textContent=v;b.onclick=()=>fn(i);$(id).append(b)})}
+function mark(id,i){[...$(id).children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j))}
+function preset(i){ranges.forEach((r,j)=>r.value=presets[i][j]);mark('options',i);paint()}
+if(mix){
+ labels.forEach((name,i)=>{const l=document.createElement('label');l.innerHTML=name+'<input type="range" min="0" max="100" value="'+presets[0][i]+'"><output></output>';$('mix').append(l);const r=l.querySelector('input');r.oninput=()=>{mark('options',-1);paint()};ranges.push(r)})
+ buttons('options',['轻分析','边缘提醒','深度分析'],preset);mark('options',0)
+}else if(flow){
+ buttons('options',['成功','无数据','失败'],i=>{branch=i;mark('options',i);paint()});mark('options',0)
+ ;[...$('journey').children].forEach((b,i)=>b.onclick=()=>{t=[.75,3.8,8][i];playing=false;paint()})
+}else{buttons('options',['待机','分析','生成'],i=>{lock=i;mark('options',i);paint()});mark('options',1)}
+$('note').textContent=flow?'点击「唤起助手」体验完整流程。可预选三种结果，点击阶段名称可定格查看。进度和数据均为示例。':mix?'三层可以独立调节。将某一层降到 0% 即可关闭，拖动时间轴可在同一帧比较。':'切换任务状态观察动效强弱。拖动进度条可定格，导出的 PNG 仅含白底与当前光效。'
+const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)}
+function render(t,a,b,d,lock){
+ const p=buf.data;p.fill(255)
+ if(a||b){Mist.draw(topImg.data,970,162,1,t,a,lock,b);p.set(topImg.data)}
+ if(d){Mist.draw(rimImg.data,970,228,4,t,d,lock);const v=rimImg.data;for(let i=0;i<p.length;i+=4){p[i]=p[i]*v[i]/255;p[i+1]=p[i+1]*v[i+1]/255;p[i+2]=p[i+2]*v[i+2]/255}}
+ ctx.putImageData(buf,0,0)
+}
+function show(id,v){if($(id).textContent!==v)$(id).textContent=v}
+function paint(){
+ let k=+$('power').value/100,idx=flow?(t<1.2?0:t<6?1:2):lock
+ let state=['等待提问','正在分析','生成摘要'][idx],msg=['查看本周用电量变化，找出节电最多的系统。','对比近两周的用电记录，核对各系统节电量。','正在整理四个系统的节电数据。'][idx],hint='滨江园区　/　12 月 14 日 — 20 日',color=idx?'#2465be':'#586574'
+ if(flow){
+ mark('journey',idx)
+ const enter=ease(t/1.15),light=ease((t-.65)/1.05),release=ease((t-5.8)/1.18)
+ render(t,k*(.18+.55*enter-.62*release),k*.8*light*(1-release),k*(.45*enter+.38*light)*(1-release),1)
+ if(!t){state='待命';msg='本周哪些系统节电最多？'}
+ else if(!idx){state='正在唤起';msg='本周哪些系统节电最多？'}
+ else if(idx===1){state=t<3.5?'读取记录':'对比用电量';hint='已读取 '+Math.min(14,Math.floor((t-1.2)*6))+' / 14 天　·　4 个系统'}
+ else{
+ state=['分析完成','暂无数据','分析失败'][branch];color=['#107960','#586574','#b34533'][branch]
+ msg=['本周节电 3,828 kWh，冷冻站贡献了 57%。','所选时段没有用电记录。','未能读取用电记录，请重新尝试。'][branch]
+ hint=['较上周下降 8.2%　·　已对比 4 个系统','请确认采集设备已接入，再重新查询。','已保留本次查询条件。'][branch]
+ }
+ $('go').disabled=playing&&t>0&&t<6
+ show('go',!t?'唤起助手 ↗':idx===2?(branch?'重新尝试':'再次体验'):playing?'处理中…':'继续分析')
+ }else{
+ const vals=mix?ranges.map(r=>{r.nextElementSibling.textContent=r.value+'%';return +r.value}):singles[mode]
+ render(t,...vals.map(x=>x*k/100),lock)
+ }
+ if(prev!==msg&&prev&&!reduce&&$('body').animate)$('body').animate([{opacity:.2,transform:'translateY(4px)'},{opacity:1,transform:'translateY(0)'}],{duration:320})
+ prev=msg;show('body',msg);show('status',state);$('status').style.color=color;show('hint',hint)
+ $('time').value=t;show('stamp',t.toFixed(1)+' / '+duration+' s');show('amt',$('power').value+'%');show('play',playing?'暂停':flow&&t>=8?'重播':'播放')
+}
+function start(){if(t>=duration)t=0;playing=true;last=0;paint()}
+$('go').onclick=()=>{if(t>=6)t=0;start()}
+$('play').onclick=()=>{if(playing){playing=false;paint()}else start()}
+$('time').oninput=()=>{playing=false;t=+$('time').value;paint()};$('power').oninput=paint
+$('reset').onclick=()=>{t=last=branch=0;playing=!flow&&!reduce;lock=1;$('power').value=100;$('speed').value=1;mark('options',flow?0:1);if(mix)preset(0);else paint()}
+$('save').onclick=()=>{let a=document.createElement('a');a.href=canvas.toDataURL();a.download='Mist-FLUID-'+t.toFixed(2)+'.png';a.click()}
+function frame(ms){if(!last)last=ms;if(ms-last>=32){if(playing&&!document.hidden){t+=Math.min(100,ms-last)*.001*Number($('speed').value);if(t>=duration){if(flow){t=duration;playing=false}else t%=duration}paint()}last=ms}requestAnimationFrame(frame)}
+paint();requestAnimationFrame(frame)
+
+setupTune()
+</script></body></html>
