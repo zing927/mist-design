@@ -24,6 +24,8 @@
 <div class="bar"><div class="set" id="files"><button id="configDown">导出配置 JSON</button><button id="readConfig">导入配置</button><input type="file" hidden id="configFile" accept=".json,application/json"></div><span id="report" role="status"></span></div>
 <p id="note"></p>
 </main><script>
+let mistWarm=false;
+
 // Mist • time in seconds, 12 s cycle. mode 0 mist, 1 aurora, 2 points, 3 adaptive.
 // The draw function accepts a transparent or opaque RGBA Uint8ClampedArray.
 const Mist=(()=>{
@@ -71,6 +73,10 @@ function materials(p,W,H,style,t,power=1,lock=-1,corner=21){
    p[ix]=255-power*21*line-v*(190*b+145*g+159*c)
    p[ix+1]=255-power*12*line-v*(108*b+30*g+53*c)
    p[ix+2]=255-power*5*line-v*(8*b+54*g+13*c)
+   if(mistWarm){
+   const wm=.80*G((u+.035)/.087)*min(1,v*(b+.65*g))
+   p[ix]+=(244-p[ix])*wm;p[ix+1]+=(199-p[ix+1])*wm;p[ix+2]+=(163-p[ix+2])*wm
+   }
   }
   return p
  }
@@ -114,6 +120,7 @@ function materials(p,W,H,style,t,power=1,lock=-1,corner=21){
      cb-=gate*(-5*d1+21*d2)+35*frost
     }
    }
+   if(mistWarm){const wm=.84*G((X-(.91+.035*sin(q)))/.135)*min(1,light*power+gate*.32)*S((.95-Y)/.19);cr+=(246-cr)*wm;cg+=(217-cg)*wm;cb+=(197-cb)*wm}
    p[j]=cr;p[j+1]=cg;p[j+2]=cb;p[j+3]=255
   }
  }
@@ -152,6 +159,7 @@ function draw(p,W,H,style,t,intensity=1,lock=-1,lightPower=intensity){
     cg+=-71*blue+4*green+57*glint+9*haze
     cb+=15*blue-33*green+35*glint
    }
+   if(mistWarm){const wm=.96*G((x-(.916+.035*sin(b)))/.135)*min(1,linear*1.25+aur*.72*G((y-curve)/.185));cr+=(248-cr)*wm;cg+=(216-cg)*wm;cb+=(194-cb)*wm}
    const fadeOut=classic?1:S((1-y)/.16);p[k]=255+(cr-255)*fadeOut;p[k+1]=255+(cg-255)*fadeOut;p[k+2]=255+(cb-255)*fadeOut;p[k+3]=255
   }
  }
@@ -290,4 +298,6 @@ function sync(){
 
 function frame(ms){if(!last)last=ms;if(ms-last>=32){if(playing&&!document.hidden){t+=Math.min(100,ms-last)*.001*Number($('speed').value);if(t>=duration){if(flow){t=duration;playing=false}else t%=duration}paint()}last=ms}requestAnimationFrame(frame)}
 controls();requestAnimationFrame(frame)
+
+window.addEventListener('message',e=>{if(e.source===parent&&typeof e.data?.mistWarm==='boolean'){mistWarm=e.data.mistWarm;paint()}})
 </script></body></html>

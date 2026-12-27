@@ -14,6 +14,8 @@
 <div id="controls"></div>
 <footer><span id="info">极光呼吸 · 10 秒</span><div class="row"><button id="reset">恢复默认</button><button id="import">导入配置</button><input type="file" hidden id="file" accept=".json"><button id="export">导出配置 JSON</button></div></footer>
 </main><script>
+let mistWarm=false;
+
 const initTune=null
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 const spec=[['height','起伏幅度',30,150,100,5,'%'],['density','边缘柔化',0,100,60,5,'%'],['spread','光带宽度',40,165,110,5,'%'],['speed','流动速度',20,180,100,5,'%'],['gain','声音灵敏度',30,200,100,5,'%'],['shine','高光强度',0,140,85,5,'%'],['balance','蓝绿偏向',-75,75,15,5,'%'],['decay','回落时间',80,600,240,20,' ms']]
@@ -93,6 +95,10 @@ function wave(c,time,n,volume,style,o){
  p[k]=255+fade*(-98*blue-87*green+78*glint+14*haze-27*fog)
  p[k+1]=255+fade*(-88*blue-7*green+65*glint+9*haze-12*fog)
  p[k+2]=255+fade*(13*blue-49*green+35*glint-6*fog)
+ if(mistWarm&&n!==6){
+ const wm=.85*G((x-(.767+.041*sin(b)))/.135)*min(1,blue+green+.23*fog)*fade
+ p[k]+=(247-p[k])*wm;p[k+1]+=(215-p[k+1])*wm;p[k+2]+=(194-p[k+2])*wm
+ }
  p[k+3]=255
  }}
  c.putImageData(buf,0,0)
@@ -120,4 +126,6 @@ $('export').onclick=()=>{let a=document.createElement('a'),u=URL.createObjectURL
 $('import').onclick=()=>$('file').click()
 $('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value='';try{let v=JSON.parse(await f.text());if(v.effect!=='Mist-Voice')restore(null);else restore(v);$('info').textContent=v.effect==='Mist-Voice'?'已导入配置':'配置不匹配'}catch{$('info').textContent='配置不匹配'}}
 renderText();requestAnimationFrame(frame)
+
+window.addEventListener('message',e=>{if(e.source===parent&&typeof e.data?.mistWarm==='boolean'){mistWarm=e.data.mistWarm;wave(ctx,reduced?0:now,state,reduced?.06:level,$('look').selectedIndex,cfg)}})
 </script></body></html>

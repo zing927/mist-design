@@ -14,6 +14,8 @@
 <div class="bar"><div class="set"><label>速度<select id="speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select></label><label id="level">强度<input id="power" type="range" min="0" max="120" value="100"><output id="amt"></output></label></div><div class="set"><button id="reset">恢复默认</button><button id="save">导出背景 PNG</button></div></div>
 <p id="note"></p>
 <div id="tuner"><div class="tuneRow"><b>细节调节</b><button id="tuneReset">重置细节</button></div><div id="paramGrid"></div><div class="tuneRow"><span id="tuneMsg" role="status"></span><button id="tuneImport">导入配置</button><button id="tuneExport">导出配置 JSON</button><input hidden id="tuneFile" type="file" accept=".json"></div></div></main><script>
+let mistWarm=false;
+
 const initTune=null, schema=[["length","光尾长度",35,150,100,5,"%"],["head","前端宽度",40,200,100,5,"%"],["halo","柔光强度",0,200,100,5,"%"],["line","描边亮度",0,150,100,5,"%"],["origin","起点偏移",0,100,0,1,"%"],["dir","流动方向",-1,1,1,2,""]], fxID="Mist-Edge"
 const byId=id=>document.getElementById(id), tuned={}, nativeKeys=["speed","power"]
 function refreshTune(){paint()}
@@ -107,6 +109,10 @@ function materials(p,W,H,style,t,power=1,lock=-1,corner=21){
    p[ix]=255-power*21*line-v*(190*b+145*g+159*c)
    p[ix+1]=255-power*12*line-v*(108*b+30*g+53*c)
    p[ix+2]=255-power*5*line-v*(8*b+54*g+13*c)
+   if(mistWarm){
+   const wm=.80*G((u+.035)/.087)*min(1,v*(b+.65*g))
+   p[ix]+=(244-p[ix])*wm;p[ix+1]+=(199-p[ix+1])*wm;p[ix+2]+=(163-p[ix+2])*wm
+   }
   }
   return p
  }
@@ -150,6 +156,7 @@ function materials(p,W,H,style,t,power=1,lock=-1,corner=21){
      cb-=gate*(-5*d1+21*d2)+35*frost
     }
    }
+   if(mistWarm){const wm=.84*G((X-(.91+.035*sin(q)))/.135)*min(1,light*power+gate*.32)*S((.95-Y)/.19);cr+=(246-cr)*wm;cg+=(217-cg)*wm;cb+=(197-cb)*wm}
    p[j]=cr;p[j+1]=cg;p[j+2]=cb;p[j+3]=255
   }
  }
@@ -187,6 +194,7 @@ function draw(p,W,H,style,t,intensity=1,lock=-1,lightPower=intensity){
     cg+=-71*blue+4*green+57*glint+9*haze
     cb+=15*blue-33*green+35*glint
    }
+   if(mistWarm){const wm=.96*G((x-(.916+.035*sin(b)))/.135)*min(1,linear*1.25+aur*.72*G((y-curve)/.185));cr+=(248-cr)*wm;cg+=(216-cg)*wm;cb+=(194-cb)*wm}
    p[k]=cr;p[k+1]=cg;p[k+2]=cb;p[k+3]=255
   }
  }
@@ -280,4 +288,6 @@ function frame(ms){if(!last)last=ms;if(ms-last>=32){if(playing&&!document.hidden
 paint();requestAnimationFrame(frame)
 
 setupTune()
+
+window.addEventListener('message',e=>{if(e.source===parent&&typeof e.data?.mistWarm==='boolean'){mistWarm=e.data.mistWarm;paint()}})
 </script></body></html>

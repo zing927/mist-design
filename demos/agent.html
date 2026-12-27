@@ -45,6 +45,8 @@ h3{font-size:18px}.muted,small,#help{color:#586574}.muted{font-size:13px;margin-
 <div class="tools"><div class="row"><span id="state"></span><span id="feedback"></span></div><div class="row"><button id="reset">恢复默认</button><button id="import">导入配置</button><input hidden type="file" id="file" accept=".json"><button id="export">导出配置 JSON</button></div></div>
 <p class="muted">本地交互原型，使用示例数据和预设回答。输入内容不会上传。</p>
 </main><script>
+let mistWarm=false;
+
 const initTune=null
 const el=k=>document.getElementById(k),orb=el('orb'),pop=el('bubble'),ctx=orb.querySelector('canvas').getContext('2d'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 const spec=[['size','入口尺寸',44,84,62,2,' px'],['breath','呼吸幅度',0,14,5,1,'%'],['hover','悬停放大',0,28,14,1,'%'],['halo','光晕强度',0,140,85,5,'%'],['spin','流动速度',30,200,100,5,'%'],['delay','思考时长',1,8,3,.5,' s']]
@@ -130,6 +132,7 @@ function field(){
  let ridge=cy+fold*height+arc
  let spot=g((x-.52*phase)/.63),offset=sin(x*2+b)*9
  let fr=66+140*peach+26*gray,fg=97+78*aqua+18*gray-20*peach,fb=249-64*aqua-84*peach-74*gray
+ if(mistWarm&&state!==6&&state!==7){const wm=.78*g((x-(.48+.15*phase))/.42)*(.78+.22*cos(b*.8));fr+=(244-fr)*wm;fg+=(192-fg)*wm;fb+=(153-fb)*wm}
  for(let j=0,k=i*4;j<H;j++,k+=4*W){
  let y=(j-cy)/height,z=(j-ridge)/height
 
@@ -177,4 +180,6 @@ function animate(ms){
  requestAnimationFrame(animate)
 }
 show(0);requestAnimationFrame(animate)
+
+window.addEventListener('message',e=>{if(e.source===parent&&typeof e.data?.mistWarm==='boolean'){mistWarm=e.data.mistWarm;lightField(surface,reduced?0:clock,s,reduced?1:clock-enter,cfg,night,reduced);ctx.putImageData(surface,0,0)}})
 </script></body></html>

@@ -11,6 +11,8 @@ article{margin:30px 0;container-type:inline-size;position:relative;isolation:iso
 <div class="bar"><button id="play">暂停</button><button id="clean" aria-pressed="false">隐藏文字</button><button id="export">导出背景 PNG</button></div></div>
 <footer><span>粒子调至 0% 可单看雾层。导出时仅保留当前画面的白底背景和粒子。</span><button id="reset">恢复默认</button></footer><div id="tuner"><div class="tuneRow"><b>细节调节</b><button id="tuneReset">重置细节</button></div><div id="paramGrid"></div><div class="tuneRow"><span id="tuneMsg" role="status"></span><button id="tuneImport">导入配置</button><button id="tuneExport">导出配置 JSON</button><input hidden id="tuneFile" type="file" accept=".json"></div></div></main>
 <script>
+let mistWarm=false;
+
 const initTune=null, schema=[["size","粒子大小",50,150,100,5,"%"],["wave","波面起伏",0,150,100,5,"%"],["x","光心横移",-200,160,0,5," px"],["y","光心下移",-40,60,0,2," px"],["spread","弥散范围",45,150,100,5,"%"],["spark","亮点强度",0,150,100,5,"%"]], fxID="Mist-Breathe"
 const byId=id=>document.getElementById(id), tuned={}, nativeKeys=["period","grain","tint"]
 function refreshTune(){refresh()}
@@ -93,6 +95,10 @@ function makeBreath(){
  field[j]=255-(54+6*blue-3*green)*head-34*a-36*g-19*h
  field[j+1]=255-(26-8*green+5*cool)*head-31*a-6*g-13*h
  field[j+2]=255-(4+13*green-3*blue)*head+3*a-19*g-2*h
+ if(mistWarm){
+ const warmth=bell((x-(1166+35*sin(b)))/143)*bell((y-34)/76)*Math.min(1,strength)*(.75+.12*cycle)
+ field[j]+=(248-field[j])*warmth;field[j+1]+=(221-field[j+1])*warmth;field[j+2]+=(202-field[j+2])*warmth
+ }
  }}
  for(let y=0,k=0;y<H;y++){
  let j0=(y>>2)*nx*3,f=(y%4)/4
@@ -189,4 +195,6 @@ function tick(ms){
 refresh();requestAnimationFrame(tick)
 
 setupTune()
+
+window.addEventListener('message',e=>{if(e.source===parent&&typeof e.data?.mistWarm==='boolean'){mistWarm=e.data.mistWarm;render()}})
 </script></body></html>
